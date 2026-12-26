@@ -10,7 +10,8 @@ const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
   upi: {
     id: process.env.CAFE_UPI_ID || '',
-    merchantName: process.env.CAFE_MERCHANT_NAME || 'Brew Break The Cafe & Co',
+    merchantName: process.env.CAFE_MERCHANT_NAME || 'Brew Break The Cafe',
+    merchantCode: process.env.CAFE_UPI_MERCHANT_CODE || '',
     currency: process.env.CAFE_UPI_CURRENCY || 'INR',
   },
   paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || '',
