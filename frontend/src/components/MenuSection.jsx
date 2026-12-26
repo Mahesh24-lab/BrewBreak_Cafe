@@ -110,15 +110,26 @@ export default function MenuSection() {
     handleAddClick(combo.product);
   }
 
-  async function fetchMenu() {
+  async function fetchMenu(attempt = 0) {
     try {
+      if (attempt === 0) setLoading(true);
       setError('');
       const data = await apiRequest('/api/products');
-      setProducts(data.products || []);
-      setAddons(data.addons || []);
+      if (!Array.isArray(data?.products)) {
+        throw new Error('Menu response was invalid. Please tap Retry.');
+      }
+      setProducts(data.products);
+      setAddons(Array.isArray(data.addons) ? data.addons : []);
+      setLoading(false);
     } catch (err) {
+      // Automatically retry once in case the Render backend is waking from sleep
+      if (attempt < 1) {
+        window.setTimeout(() => {
+          fetchMenu(attempt + 1);
+        }, 2500);
+        return;
+      }
       setError(err.message || 'Unable to load menu right now.');
-    } finally {
       setLoading(false);
     }
   }
@@ -432,7 +443,7 @@ export default function MenuSection() {
           <div className="mt-8 vintage-card rounded-2xl p-8 text-center max-w-md mx-auto">
             <AlertCircle className="w-8 h-8 text-red-700 mx-auto mb-2" />
             <p className="text-sm text-choco-dark font-medium">{error}</p>
-            <button type="button" onClick={fetchMenu} className="btn-primary mt-4 text-sm">
+            <button type="button" onClick={() => fetchMenu(0)} className="btn-primary mt-4 text-sm">
               Retry Loading Menu
             </button>
           </div>
@@ -440,9 +451,19 @@ export default function MenuSection() {
           <div className="mt-8 vintage-card rounded-2xl p-10 text-center space-y-2">
             <p className="font-serif text-xl text-coffee-primary">No matching café items found</p>
             <p className="text-sm text-choco-dark/70">
-              Try clearing your search or selecting another section.
+              {products.length === 0
+                ? 'Menu items did not load yet. Tap below to refresh.'
+                : 'Try clearing your search or selecting another section.'}
             </p>
-            {(search.trim() || activeCategory !== 'ALL') && (
+            {products.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => fetchMenu(0)}
+                className="btn-primary text-xs px-4 py-2 mt-2"
+              >
+                Refresh Menu
+              </button>
+            ) : (search.trim() || activeCategory !== 'ALL') && (
               <button
                 type="button"
                 onClick={() => {

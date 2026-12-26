@@ -19,6 +19,10 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Uploaded runtime files
-backend/uploads/*
+# Keep active product images committed for Render deployment (ephemeral disk)
+# Ignore only unused/temp files manually if needed
+!backend/uploads/*.png
+!backend/uploads/*.jpg
+!backend/uploads/*.jpeg
+!backend/uploads/*.webp
 !backend/uploads/.gitkeep

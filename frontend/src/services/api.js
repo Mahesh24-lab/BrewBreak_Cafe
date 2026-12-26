@@ -1,4 +1,18 @@
-const API_BASE = (import.meta.env.VITE_API_URL || 'https://brewbreak-cafe.onrender.com').replace(/\/+$/, '');
+const DEFAULT_PROD_API_BASE = 'https://brewbreak-cafe.onrender.com';
+
+function resolveApiBase() {
+  const raw = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!raw || !/^https?:\/\//i.test(raw)) {
+    return DEFAULT_PROD_API_BASE;
+  }
+  // Guard against accidentally setting VITE_API_URL to the Vercel frontend itself
+  if (typeof window !== 'undefined' && raw === window.location.origin && /\.vercel\.app$/i.test(window.location.hostname)) {
+    return DEFAULT_PROD_API_BASE;
+  }
+  return raw;
+}
+
+const API_BASE = resolveApiBase();
 
 export function getActiveStaffRoleFromPath(pathname) {
   const path = pathname !== undefined ? pathname : typeof window !== 'undefined' ? window.location.pathname : '';
@@ -104,6 +118,15 @@ export async function apiRequest(path, { method = 'GET', body, isFormData = fals
     credentials: 'include',
     body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
   });
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    const err = new Error(
+      `Unexpected API response from ${API_BASE}${normalizedPath}. Check that VITE_API_URL points to the Render backend.`
+    );
+    err.status = response.status;
+    throw err;
+  }
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
