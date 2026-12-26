@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    background-color: #FFF0D5;
+    color: #4A1F08;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Menu-related Cambria typography (covers headings, items, buttons, inputs, and ₹ prices) */
+.font-menu-cambria,
+.font-menu-cambria * {
+  font-family: Cambria, Georgia, 'Times New Roman', serif !important;
+}
+
+/* Hide horizontal scrollbar on mobile pill bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle vintage paper grain overlay */
+.vintage-paper {
+  background-color: #FFF0D5;
+  background-image: radial-gradient(rgba(107, 46, 10, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Vintage cream sunburst rays inspired by the Brew Break printed menu card */
+.vintage-sunburst {
+  background-color: #FFF0D5;
+  background-image: repeating-conic-gradient(
+    from 0deg at 50% 38%,
+    #FFF0D5 0deg 10deg,
+    #FBE4BD 10deg 20deg
+  );
+}
+
+.vintage-card {
+  background-color: #FFF9EF;
+  border: 1px solid #D9B98C;
+  box-shadow: 0 8px 28px -6px rgba(74, 31, 8, 0.12);
+}
+
+.btn-primary {
+  @apply bg-choco-dark text-cream-card font-medium px-5 py-2.5 rounded-full transition-all duration-200 hover:bg-coffee-primary active:scale-95 shadow-md hover:shadow-vintage disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.btn-secondary {
+  @apply bg-cream-card text-coffee-primary border border-vintage-border font-medium px-5 py-2.5 rounded-full transition-all duration-200 hover:bg-cream-secondary active:scale-95;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+
+@keyframes steamRise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scaleX(0.95);
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scaleX(1.1);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.8s ease-in-out infinite;
+}
+
+.animate-steam {
+  animation: steamRise 3s ease-in-out infinite;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible;
+  }
+  #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
