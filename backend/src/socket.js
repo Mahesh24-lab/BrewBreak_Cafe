@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const { config } = require('./config/env');
+const { corsOriginDelegate } = require('./config/cors');
 
 let ioInstance = null;
 
@@ -44,7 +45,7 @@ function sanitizeOrderForWorker(order) {
 function initSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: config.frontendUrl,
+      origin: corsOriginDelegate,
       credentials: true,
     },
   });

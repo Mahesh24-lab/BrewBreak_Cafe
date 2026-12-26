@@ -5,6 +5,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const { config, validateRequiredEnv } = require('./config/env');
+const { corsOriginDelegate } = require('./config/cors');
 const { pool } = require('./config/db');
 const { initSocket } = require('./socket');
 const { generalApiLimiter } = require('./middleware/rateLimiter');
@@ -33,7 +34,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: config.frontendUrl,
+    origin: corsOriginDelegate,
     credentials: true,
   })
 );
@@ -89,5 +90,5 @@ app.use(errorHandler);
 
 server.listen(config.port, () => {
   console.log(`☕ Brew Break API server running on http://localhost:${config.port}`);
-  console.log(`   Frontend CORS origin: ${config.frontendUrl}`);
+  console.log(`   CORS allowed: *.vercel.app, localhost, and ${config.frontendUrl || '(none)'}`);
 });

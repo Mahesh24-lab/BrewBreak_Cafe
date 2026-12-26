@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_URL || 'https://brewbreak-cafe.onrender.com').replace(/\/+$/, '');
 
 export function getActiveStaffRoleFromPath(pathname) {
   const path = pathname !== undefined ? pathname : typeof window !== 'undefined' ? window.location.pathname : '';
@@ -97,7 +97,8 @@ export async function apiRequest(path, { method = 'GET', body, isFormData = fals
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const response = await fetch(`${API_BASE}${normalizedPath}`, {
     method,
     headers,
     credentials: 'include',
