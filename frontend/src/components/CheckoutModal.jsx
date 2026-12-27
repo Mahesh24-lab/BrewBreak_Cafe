@@ -25,15 +25,12 @@ const STATIC_UPI_ID = 'maheshwadibhasme84-1@oksbi';
 const STATIC_PAYEE_NAME = 'Mahesh Wadibhasme';
 const STATIC_MERCHANT_CODE = '';
 
-function buildStaticUpiLinks(order) {
-  if (!order || !STATIC_UPI_ID) return null;
-  const amount = Number(order.total_amount).toFixed(2);
+function buildStaticUpiLinks() {
+  if (!STATIC_UPI_ID) return null;
   const parts = [
     `pa=${encodeURIComponent(STATIC_UPI_ID)}`,
     `pn=${encodeURIComponent(STATIC_PAYEE_NAME)}`,
-    `am=${encodeURIComponent(amount)}`,
     `cu=INR`,
-    `tn=${encodeURIComponent(`Brew Break Order ${order.order_id}`)}`,
   ];
   if (STATIC_MERCHANT_CODE) {
     parts.push(`mc=${encodeURIComponent(STATIC_MERCHANT_CODE)}`);
@@ -44,7 +41,6 @@ function buildStaticUpiLinks(order) {
     gpay: `tez://upi/pay?${queryStr}`,
     phonepe: `phonepe://pay?${queryStr}`,
     paytm: `paytmmp://pay?${queryStr}`,
-    upi: `upi://pay?${queryStr}`,
   };
 }
 
@@ -69,7 +65,7 @@ export default function CheckoutModal({ open, onClose }) {
     [open]
   );
 
-  const upiLinks = useMemo(() => buildStaticUpiLinks(placedOrder), [placedOrder]);
+  const upiLinks = useMemo(() => buildStaticUpiLinks(), []);
 
   function resetAndClose() {
     setPlacedOrder(null);
@@ -262,7 +258,7 @@ export default function CheckoutModal({ open, onClose }) {
                             Online Payment (UPI)
                           </p>
                           <p className="text-[11px] text-choco-dark/70 mt-0.5">
-                            QR Code + Direct GPay, PhonePe & Paytm pay
+                            QR Code + Open GPay, PhonePe & Paytm
                           </p>
                         </div>
                       </button>
@@ -325,12 +321,12 @@ export default function CheckoutModal({ open, onClose }) {
                     </p>
                   </div>
 
-                  {/* Static UPI QR + Direct UPI App Redirection Block */}
+                  {/* Static UPI QR + Open UPI App (Manual Amount Entry) */}
                   {placedOrder.payment_method === 'UPI' && (
                     <div className="bg-cream-primary border-2 border-caramel/60 rounded-2xl p-4 space-y-3.5">
                       <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-coffee-primary">
                         <QrCode className="w-4 h-4 text-caramel" />
-                        Scan QR or Pay Directly • ₹{Number(placedOrder.total_amount).toFixed(2)}
+                        Scan QR or Pay Manually • ₹{Number(placedOrder.total_amount).toFixed(2)}
                       </div>
 
                       <img
@@ -362,11 +358,11 @@ export default function CheckoutModal({ open, onClose }) {
                         </button>
                       </div>
 
-                      {/* Direct UPI App Redirection Buttons */}
+                      {/* Open GPay / PhonePe / Paytm (User enters amount manually) */}
                       {upiLinks && (
                         <div className="pt-2 border-t border-vintage-border/80 space-y-2.5">
                           <p className="text-[11px] font-bold uppercase tracking-wider text-coffee-primary">
-                            Pay ₹{Number(placedOrder.total_amount).toFixed(2)} Directly via UPI App
+                            Open UPI App & Enter ₹{Number(placedOrder.total_amount).toFixed(2)} Manually
                           </p>
                           <div className="grid grid-cols-3 gap-2">
                             <a
@@ -399,15 +395,6 @@ export default function CheckoutModal({ open, onClose }) {
                               </span>
                             </a>
                           </div>
-
-                          <a
-                            href={upiLinks.upi}
-                            className="w-full py-2.5 px-4 rounded-xl bg-choco-dark text-cream-card text-xs font-semibold hover:bg-coffee-primary transition-all inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
-                          >
-                            <Smartphone className="w-3.5 h-3.5" />
-                            Pay ₹{Number(placedOrder.total_amount).toFixed(2)} via Any UPI App
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
                         </div>
                       )}
 
