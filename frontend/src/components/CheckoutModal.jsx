@@ -247,4 +247,231 @@ export default function CheckoutModal({ open, onClose }) {
                     <label className="block text-xs font-semibold uppercase tracking-wider text-coffee-primary mb-2">
                       Select Payment Method *
                     </label>
-                    <div className="grid grid-cols-1 sm
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('UPI')}
+                        className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
+                          paymentMethod === 'UPI'
+                            ? 'bg-cream-secondary border-coffee-primary ring-1 ring-coffee-primary'
+                            : 'bg-white border-vintage-border hover:bg-cream-primary'
+                        }`}
+                      >
+                        <Smartphone className="w-5 h-5 text-coffee-primary shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-bold text-coffee-primary">
+                            Online Payment (UPI)
+                          </p>
+                          <p className="text-[11px] text-choco-dark/70 mt-0.5">
+                            QR Code + Direct GPay, PhonePe & Paytm pay
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('CASH')}
+                        className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
+                          paymentMethod === 'CASH'
+                            ? 'bg-cream-secondary border-coffee-primary ring-1 ring-coffee-primary'
+                            : 'bg-white border-vintage-border hover:bg-cream-primary'
+                        }`}
+                      >
+                        <Banknote className="w-5 h-5 text-coffee-primary shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-bold text-coffee-primary">
+                            Offline (Cash at Counter)
+                          </p>
+                          <p className="text-[11px] text-choco-dark/70 mt-0.5">
+                            Pay cash directly at the Brew Break counter
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submitting || items.length === 0}
+                    className="btn-primary w-full py-3.5 text-sm font-semibold flex items-center justify-center gap-2 mt-2"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Placing Order...
+                      </>
+                    ) : (
+                      <>
+                        Place Order • ₹{totals.total.toFixed(2)}
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              ) : (
+                <div className="space-y-4 sm:space-y-5 text-center">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
+                  </div>
+
+                  <div>
+                    <h3 className="font-serif text-xl sm:text-2xl font-extrabold text-coffee-primary">
+                      Thank You for Choosing Brew Break!
+                    </h3>
+                    <p className="text-sm text-choco-dark/80 mt-1">
+                      Order ID:{' '}
+                      <span className="font-mono font-bold text-coffee-primary bg-cream-secondary px-2.5 py-0.5 rounded-lg border border-vintage-border">
+                        {placedOrder.order_id}
+                      </span>
+                    </p>
+                  </div>
+
+                  {/* Static UPI QR + Direct UPI App Redirection Block */}
+                  {placedOrder.payment_method === 'UPI' && (
+                    <div className="bg-cream-primary border-2 border-caramel/60 rounded-2xl p-4 space-y-3.5">
+                      <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-coffee-primary">
+                        <QrCode className="w-4 h-4 text-caramel" />
+                        Scan QR or Pay Directly • ₹{Number(placedOrder.total_amount).toFixed(2)}
+                      </div>
+
+                      <img
+                        src="/upi.png"
+                        alt={`UPI QR Code for Order ${placedOrder.order_id}`}
+                        className="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-2xl border border-vintage-border bg-white p-3 shadow-sm object-contain"
+                      />
+
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="text-[11px] text-coffee-primary font-mono bg-cream-card py-1 px-3 rounded-full border border-vintage-border">
+                          UPI ID: {STATIC_UPI_ID}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCopyUpiId}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-cream-secondary border border-vintage-border text-coffee-primary hover:bg-vintage-border/40"
+                        >
+                          {copiedUpi ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-700" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Direct UPI App Redirection Buttons */}
+                      {upiLinks && (
+                        <div className="pt-2 border-t border-vintage-border/80 space-y-2.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-coffee-primary">
+                            Pay ₹{Number(placedOrder.total_amount).toFixed(2)} Directly via UPI App
+                          </p>
+                          <div className="grid grid-cols-3 gap-2">
+                            <a
+                              href={upiLinks.gpay}
+                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
+                            >
+                              <span className="text-xs font-extrabold text-[#1A73E8]">GPay</span>
+                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
+                                Google Pay <ExternalLink className="w-2.5 h-2.5" />
+                              </span>
+                            </a>
+
+                            <a
+                              href={upiLinks.phonepe}
+                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
+                            >
+                              <span className="text-xs font-extrabold text-[#5F259F]">PhonePe</span>
+                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
+                                Open App <ExternalLink className="w-2.5 h-2.5" />
+                              </span>
+                            </a>
+
+                            <a
+                              href={upiLinks.paytm}
+                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
+                            >
+                              <span className="text-xs font-extrabold text-[#00BAF2]">Paytm</span>
+                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
+                                Open App <ExternalLink className="w-2.5 h-2.5" />
+                              </span>
+                            </a>
+                          </div>
+
+                          <a
+                            href={upiLinks.upi}
+                            className="w-full py-2.5 px-4 rounded-xl bg-choco-dark text-cream-card text-xs font-semibold hover:bg-coffee-primary transition-all inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+                          >
+                            <Smartphone className="w-3.5 h-3.5" />
+                            Pay ₹{Number(placedOrder.total_amount).toFixed(2)} via Any UPI App
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      )}
+
+                      <a
+                        href="/upi.png"
+                        download="BrewBreak-UPI-QR.png"
+                        className="w-full py-2 px-4 rounded-xl bg-cream-secondary border border-vintage-border text-coffee-primary text-xs font-semibold hover:bg-vintage-border/40 transition-all inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Download QR Code (Scan from Gallery)
+                      </a>
+
+                      <div className="flex items-start gap-2 text-left bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900">
+                        <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+                        <span>
+                          After completing payment, confirm with our receptionist at the counter.
+                          Once accepted, you'll get your <strong>Receipt</strong> to show at
+                          the pickup counter.
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Order Summary Card */}
+                  <div className="bg-white border border-vintage-border rounded-2xl p-4 text-left text-xs space-y-2">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-choco-dark/70">Customer</span>
+                      <span className="font-semibold text-choco-dark text-right">
+                        {placedOrder.customer_name} ({placedOrder.customer_mobile})
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-choco-dark/70">Payment Method</span>
+                      <span className="font-semibold text-choco-dark">
+                        {placedOrder.payment_method}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-choco-dark/70">Order Status</span>
+                      <span className="font-bold text-coffee-primary">
+                        {placedOrder.order_status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                    <div className="pt-2 border-t border-vintage-border flex justify-between font-serif text-base font-extrabold text-coffee-primary">
+                      <span>Total Amount</span>
+                      <span>₹{Number(placedOrder.total_amount).toFixed(2)}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={goToTracking}
+                    className="btn-primary w-full py-3.5 text-sm font-semibold flex items-center justify-center gap-2"
+                  >
+                    Track Live Order Status
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
