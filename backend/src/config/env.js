@@ -9,14 +9,15 @@ const config = {
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
   upi: {
-    id: process.env.CAFE_UPI_ID || 'paytm.s3kgn54@pty',
-    merchantName:
+    id: String(process.env.CAFE_UPI_ID || 'paytm.s3kgn54@pty').trim(),
+    merchantName: String(
       process.env.CAFE_UPI_MERCHANT_NAME ||
-      process.env.CAFE_MERCHANT_NAME ||
-      'Brew Break Cafe',
-    merchantId: process.env.CAFE_UPI_MERCHANT_ID || 'klChlc81378411074947',
-    merchantCode: process.env.CAFE_UPI_MERCHANT_CODE || '',
-    currency: process.env.CAFE_UPI_CURRENCY || 'INR',
+        process.env.CAFE_MERCHANT_NAME ||
+        'Brew Break Cafe'
+    ).trim(),
+    merchantId: String(process.env.CAFE_UPI_MERCHANT_ID || 'klChlc81378411074947').trim(),
+    merchantCode: String(process.env.CAFE_UPI_MERCHANT_CODE || '').trim(),
+    currency: String(process.env.CAFE_UPI_CURRENCY || 'INR').trim(),
   },
   paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || '',
   whatsapp: {
