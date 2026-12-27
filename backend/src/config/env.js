@@ -11,7 +11,7 @@ const config = {
   upi: {
     id: process.env.CAFE_UPI_ID || 'pinelabs.stq4176976@pineaxis',
     merchantName: process.env.CAFE_MERCHANT_NAME || 'Brew Break The Cafe',
-    merchantCode: process.env.CAFE_UPI_MERCHANT_CODE || '5814',
+    merchantCode: process.env.CAFE_UPI_MERCHANT_CODE || '',
     currency: process.env.CAFE_UPI_CURRENCY || 'INR',
   },
   paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || '',
