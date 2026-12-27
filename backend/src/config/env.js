@@ -9,9 +9,9 @@ const config = {
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
   upi: {
-    id: process.env.CAFE_UPI_ID || '',
+    id: process.env.CAFE_UPI_ID || 'pinelabs.stq4176976@pineaxis',
     merchantName: process.env.CAFE_MERCHANT_NAME || 'Brew Break The Cafe',
-    merchantCode: process.env.CAFE_UPI_MERCHANT_CODE || '',
+    merchantCode: process.env.CAFE_UPI_MERCHANT_CODE || '5814',
     currency: process.env.CAFE_UPI_CURRENCY || 'INR',
   },
   paymentWebhookSecret: process.env.PAYMENT_WEBHOOK_SECRET || '',

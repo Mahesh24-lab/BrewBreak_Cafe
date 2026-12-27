@@ -31,9 +31,8 @@ function buildUpiQueryString(entries) {
  * IMPORTANT:
  * - For verified Business/Merchant UPI IDs, set CAFE_UPI_MERCHANT_CODE (e.g. 5814 for cafes).
  *   Only then are `mc` and `tr` (transaction ref) included.
- * - For personal UPI IDs (like @okhdfcbank), omitting `tr` prevents GPay/HDFC from
- *   misclassifying the link as an unverified merchant intent payment ("Could not load
- *   banking name" / false "exceeded the bank limit" errors).
+ * - For personal UPI IDs (when CAFE_UPI_MERCHANT_CODE is empty), omitting `tr` prevents
+ *   GPay/HDFC from misclassifying the link as an unverified merchant intent payment.
  */
 async function generateUpiPaymentQR({ orderId, amount }) {
   if (!config.upi.id) {
