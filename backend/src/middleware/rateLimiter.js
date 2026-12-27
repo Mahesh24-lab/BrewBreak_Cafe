@@ -20,6 +20,16 @@ const orderCreationLimiter = rateLimit({
   },
 });
 
+const utrSubmissionLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too many UTR submission attempts. Please wait a moment and try again.',
+  },
+});
+
 const generalApiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minute
   max: 180,
@@ -30,4 +40,4 @@ const generalApiLimiter = rateLimit({
   },
 });
 
-module.exports = { authLimiter, orderCreationLimiter, generalApiLimiter };
+module.exports = { authLimiter, orderCreationLimiter, utrSubmissionLimiter, generalApiLimiter };

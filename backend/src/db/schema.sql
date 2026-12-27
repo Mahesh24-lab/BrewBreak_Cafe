@@ -144,6 +144,11 @@ CREATE TABLE IF NOT EXISTS payments (
 CREATE INDEX IF NOT EXISTS idx_payments_order_pk ON payments(order_pk);
 CREATE INDEX IF NOT EXISTS idx_payments_order_id ON payments(order_id);
 
+-- Anti-replay guard: a single UPI UTR / transaction reference can never mark two orders PAID
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_unique_paid_utr
+ON payments (UPPER(TRIM(transaction_reference)))
+WHERE payment_status = 'PAID' AND transaction_reference IS NOT NULL;
+
 -- 8. WhatsApp Notifications Tracking Table
 CREATE TABLE IF NOT EXISTS notifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
