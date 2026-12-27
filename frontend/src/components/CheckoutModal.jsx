@@ -9,6 +9,9 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
+  ExternalLink,
+  Copy,
+  Check,
   Download,
   Info,
 } from 'lucide-react';
@@ -17,6 +20,34 @@ import { useCart } from '../context/CartContext';
 import { apiRequest } from '../services/api';
 
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
+
+// Apne naye upi.png QR ka exact UPI ID aur Naam yahan daalo
+const STATIC_UPI_ID = 'YAHAN_APNA_UPI_ID_DAALO@okaxis';
+const STATIC_PAYEE_NAME = 'Brew Break Cafe';
+const STATIC_MERCHANT_CODE = ''; // Optional: agar merchant QR hai toh mc= wala 4-digit code daalo, warna khali chhodo
+
+function buildStaticUpiLinks(order) {
+  if (!order || !STATIC_UPI_ID) return null;
+  const amount = Number(order.total_amount).toFixed(2);
+  const parts = [
+    `pa=${encodeURIComponent(STATIC_UPI_ID)}`,
+    `pn=${encodeURIComponent(STATIC_PAYEE_NAME)}`,
+    `am=${encodeURIComponent(amount)}`,
+    `cu=INR`,
+    `tn=${encodeURIComponent(`Brew Break Order ${order.order_id}`)}`,
+  ];
+  if (STATIC_MERCHANT_CODE) {
+    parts.push(`mc=${encodeURIComponent(STATIC_MERCHANT_CODE)}`);
+  }
+  const queryStr = parts.join('&');
+
+  return {
+    gpay: `tez://upi/pay?${queryStr}`,
+    phonepe: `phonepe://pay?${queryStr}`,
+    paytm: `paytmmp://pay?${queryStr}`,
+    upi: `upi://pay?${queryStr}`,
+  };
+}
 
 export default function CheckoutModal({ open, onClose }) {
   const { items, totals, clearCart } = useCart();
@@ -28,6 +59,7 @@ export default function CheckoutModal({ open, onClose }) {
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [copiedUpi, setCopiedUpi] = useState(false);
 
   // Post-order state
   const [placedOrder, setPlacedOrder] = useState(null);
@@ -38,10 +70,24 @@ export default function CheckoutModal({ open, onClose }) {
     [open]
   );
 
+  const upiLinks = useMemo(() => buildStaticUpiLinks(placedOrder), [placedOrder]);
+
   function resetAndClose() {
     setPlacedOrder(null);
     setError('');
+    setCopiedUpi(false);
     onClose();
+  }
+
+  async function handleCopyUpiId() {
+    if (!STATIC_UPI_ID) return;
+    try {
+      await navigator.clipboard.writeText(STATIC_UPI_ID);
+      setCopiedUpi(true);
+      setTimeout(() => setCopiedUpi(false), 2000);
+    } catch (_err) {
+      // Clipboard unsupported
+    }
   }
 
   async function handlePlaceOrder(e) {
@@ -201,167 +247,4 @@ export default function CheckoutModal({ open, onClose }) {
                     <label className="block text-xs font-semibold uppercase tracking-wider text-coffee-primary mb-2">
                       Select Payment Method *
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('UPI')}
-                        className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
-                          paymentMethod === 'UPI'
-                            ? 'bg-cream-secondary border-coffee-primary ring-1 ring-coffee-primary'
-                            : 'bg-white border-vintage-border hover:bg-cream-primary'
-                        }`}
-                      >
-                        <Smartphone className="w-5 h-5 text-coffee-primary shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-bold text-coffee-primary">
-                            Online Payment (UPI)
-                          </p>
-                          <p className="text-[11px] text-choco-dark/70 mt-0.5">
-                            Scan QR Code via GPay, PhonePe & Paytm
-                          </p>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('CASH')}
-                        className={`p-3.5 rounded-2xl border text-left transition-all flex items-start gap-3 ${
-                          paymentMethod === 'CASH'
-                            ? 'bg-cream-secondary border-coffee-primary ring-1 ring-coffee-primary'
-                            : 'bg-white border-vintage-border hover:bg-cream-primary'
-                        }`}
-                      >
-                        <Banknote className="w-5 h-5 text-coffee-primary shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-bold text-coffee-primary">
-                            Offline (Cash at Counter)
-                          </p>
-                          <p className="text-[11px] text-choco-dark/70 mt-0.5">
-                            Pay cash directly at the Brew Break counter
-                          </p>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={submitting || items.length === 0}
-                    className="btn-primary w-full py-3.5 text-sm font-semibold flex items-center justify-center gap-2 mt-2"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Placing Order...
-                      </>
-                    ) : (
-                      <>
-                        Place Order • ₹{totals.total.toFixed(2)}
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <div className="space-y-4 sm:space-y-5 text-center">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
-                  </div>
-
-                  <div>
-                    <h3 className="font-serif text-xl sm:text-2xl font-extrabold text-coffee-primary">
-                      Thank You for Choosing Brew Break!
-                    </h3>
-                    <p className="text-sm text-choco-dark/80 mt-1">
-                      Order ID:{' '}
-                      <span className="font-mono font-bold text-coffee-primary bg-cream-secondary px-2.5 py-0.5 rounded-lg border border-vintage-border">
-                        {placedOrder.order_id}
-                      </span>
-                    </p>
-                  </div>
-
-                  {/* Direct Static UPI QR Block */}
-                  {placedOrder.payment_method === 'UPI' && (
-                    <div className="bg-cream-primary border-2 border-caramel/60 rounded-2xl p-4 space-y-3.5">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-coffee-primary">
-                        <QrCode className="w-4 h-4 text-caramel" />
-                        Scan QR & Pay • ₹{Number(placedOrder.total_amount).toFixed(2)}
-                      </div>
-
-                      <img
-                        src="/upi.png"
-                        alt={`UPI QR Code for Order ${placedOrder.order_id}`}
-                        className="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-2xl border border-vintage-border bg-white p-3 shadow-sm object-contain"
-                      />
-
-                      <p className="text-xs text-choco-dark/80">
-                        Open GPay, PhonePe, Paytm or any UPI app, scan this QR and pay{' '}
-                        <strong className="text-coffee-primary">
-                          ₹{Number(placedOrder.total_amount).toFixed(2)}
-                        </strong>
-                        .
-                      </p>
-
-                      <a
-                        href="/upi.png"
-                        download="BrewBreak-UPI-QR.png"
-                        className="w-full py-2.5 px-4 rounded-xl bg-choco-dark text-cream-card text-xs font-semibold hover:bg-coffee-primary transition-all inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Download QR Code (Scan from Gallery)
-                      </a>
-
-                      <div className="flex items-start gap-2 text-left bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900">
-                        <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
-                        <span>
-                          After completing payment, confirm with our receptionist at the counter.
-                          Once accepted, you'll get your <strong>Receipt</strong> to show at
-                          the pickup counter.
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Order Summary Card */}
-                  <div className="bg-white border border-vintage-border rounded-2xl p-4 text-left text-xs space-y-2">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-choco-dark/70">Customer</span>
-                      <span className="font-semibold text-choco-dark text-right">
-                        {placedOrder.customer_name} ({placedOrder.customer_mobile})
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-choco-dark/70">Payment Method</span>
-                      <span className="font-semibold text-choco-dark">
-                        {placedOrder.payment_method}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-choco-dark/70">Order Status</span>
-                      <span className="font-bold text-coffee-primary">
-                        {placedOrder.order_status.replace(/_/g, ' ')}
-                      </span>
-                    </div>
-                    <div className="pt-2 border-t border-vintage-border flex justify-between font-serif text-base font-extrabold text-coffee-primary">
-                      <span>Total Amount</span>
-                      <span>₹{Number(placedOrder.total_amount).toFixed(2)}</span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={goToTracking}
-                    className="btn-primary w-full py-3.5 text-sm font-semibold flex items-center justify-center gap-2"
-                  >
-                    Track Live Order Status
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
+                    <div className="grid grid-cols-1 sm
