@@ -84,17 +84,21 @@ export default function CustomerHome() {
       {/* Success Toast Notification */}
       <AnimatePresence>
         {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 24 }}
-            className={`fixed left-1/2 -translate-x-1/2 z-50 bg-choco-dark text-cream-card px-5 py-3 rounded-full shadow-vintage-lg border border-caramel/50 flex items-center gap-2 text-xs sm:text-sm font-medium max-w-[92vw] ${
-              totals.itemCount > 0 ? 'bottom-20 sm:bottom-5' : 'bottom-5'
+          <div
+            className={`fixed inset-x-0 z-50 flex justify-center px-4 pointer-events-none ${
+              totals.itemCount > 0 ? 'bottom-24 sm:bottom-6' : 'bottom-6'
             }`}
           >
-            <CheckCircle2 className="w-4 h-4 text-caramel shrink-0" />
-            <span className="truncate">{toast}</span>
-          </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              className="pointer-events-auto bg-choco-dark text-cream-card px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl sm:rounded-full shadow-vintage-lg border border-caramel/50 flex items-center gap-2 text-xs sm:text-sm font-medium max-w-full sm:max-w-md w-fit"
+            >
+              <CheckCircle2 className="w-4 h-4 text-caramel shrink-0" />
+              <span className="leading-snug">{toast}</span>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

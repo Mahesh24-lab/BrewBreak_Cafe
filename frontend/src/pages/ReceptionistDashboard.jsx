@@ -71,8 +71,6 @@ export default function ReceptionistDashboard() {
   const [banner, setBanner] = useState(null);
   const [sendingActionKey, setSendingActionKey] = useState('');
   const [acceptingId, setAcceptingId] = useState(null);
-  const [verifyingId, setVerifyingId] = useState(null);
-  const [utrDrafts, setUtrDrafts] = useState({});
   const [socketConnected, setSocketConnected] = useState(() => getSocket().connected);
   const hasLoadedOnceRef = useRef(false);
 
@@ -361,38 +359,6 @@ export default function ReceptionistDashboard() {
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [authLoading, staff, token]);
-
-  async function handleVerifyPayment(order) {
-    const draft =
-      utrDrafts[order.id] !== undefined
-        ? utrDrafts[order.id]
-        : order.payment?.transaction_reference || '';
-    const cleanUtr = String(draft || '').replace(/\s+/g, '').toUpperCase();
-
-    setVerifyingId(order.id);
-    try {
-      const data = await apiRequest(`/api/payments/${order.id}/verify`, {
-        method: 'PATCH',
-        body: {
-          status: 'PAID',
-          transactionReference: cleanUtr || undefined,
-          verifiedAmount: Number(order.total_amount),
-        },
-      });
-      if (data.order) {
-        setOrders((prev) => prev.map((o) => (o.id === data.order.id ? data.order : o)));
-      }
-      showBanner(
-        'success',
-        `Payment verified (PAID) for ${order.order_id} • ₹${Number(order.total_amount).toFixed(2)}.`
-      );
-      loadOrdersAndSummary({ silent: true }).catch(() => {});
-    } catch (err) {
-      showBanner('error', err.message || 'Payment verification failed.');
-    } finally {
-      setVerifyingId(null);
-    }
-  }
 
   async function handleAcceptOrder(order) {
     setAcceptingId(order.id);
@@ -1014,52 +980,6 @@ export default function ReceptionistDashboard() {
                             </span>
                           ))}
                         </div>
-
-                        {/* UPI UTR Verification Panel (for pending UPI orders) */}
-                        {order.payment_method === 'UPI' &&
-                          order.payment_status !== 'PAID' &&
-                          !['REJECTED', 'CANCELLED'].includes(order.order_status) && (
-                            <div className="mt-2 bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-2">
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span className="font-bold text-amber-950">
-                                  Expected: ₹{Number(order.total_amount).toFixed(2)} — Confirm credit
-                                  on Paytm for Business app / Soundbox first
-                                </span>
-                                {order.payment?.transaction_reference && (
-                                  <span className="font-mono font-bold text-[11px] bg-white border border-amber-300 text-coffee-primary px-2 py-0.5 rounded-full">
-                                    Customer UTR: {order.payment.transaction_reference}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex flex-col sm:flex-row gap-2">
-                                <input
-                                  type="text"
-                                  value={
-                                    utrDrafts[order.id] !== undefined
-                                      ? utrDrafts[order.id]
-                                      : order.payment?.transaction_reference || ''
-                                  }
-                                  onChange={(e) =>
-                                    setUtrDrafts((prev) => ({
-                                      ...prev,
-                                      [order.id]: e.target.value.toUpperCase(),
-                                    }))
-                                  }
-                                  placeholder="Enter verified 12-digit UTR..."
-                                  className="flex-1 px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-caramel"
-                                />
-                                <button
-                                  type="button"
-                                  disabled={verifyingId === order.id}
-                                  onClick={() => handleVerifyPayment(order)}
-                                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-coffee-primary text-cream-card text-xs font-bold hover:bg-choco-dark disabled:opacity-60 shrink-0"
-                                >
-                                  <ShieldCheck className="w-3.5 h-3.5" />
-                                  {verifyingId === order.id ? 'Verifying...' : 'Verify Payment (PAID)'}
-                                </button>
-                              </div>
-                            </div>
-                          )}
                       </div>
 
                       <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between gap-3 border-t lg:border-t-0 pt-3 lg:pt-0 border-vintage-border/70">
