@@ -21,10 +21,9 @@ import { apiRequest } from '../services/api';
 
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
 
-// Apne naye upi.png QR ka exact UPI ID aur Naam yahan daalo
-const STATIC_UPI_ID = 'YAHAN_APNA_UPI_ID_DAALO@okaxis';
-const STATIC_PAYEE_NAME = 'Brew Break Cafe';
-const STATIC_MERCHANT_CODE = ''; // Optional: agar merchant QR hai toh mc= wala 4-digit code daalo, warna khali chhodo
+const STATIC_UPI_ID = 'maheshwadibhasme84-1@oksbi';
+const STATIC_PAYEE_NAME = 'Mahesh Wadibhasme';
+const STATIC_MERCHANT_CODE = '';
 
 function buildStaticUpiLinks(order) {
   if (!order || !STATIC_UPI_ID) return null;
