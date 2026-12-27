@@ -9,7 +9,6 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
-  ExternalLink,
   Copy,
   Check,
   Info,
@@ -21,25 +20,12 @@ import { useCart } from '../context/CartContext';
 import { apiRequest } from '../services/api';
 
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
-const UTR_REGEX = /^[A-Z0-9]{8,35}$/;
 
 function createIdempotencyKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
   return `bb-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-}
-
-function detectPlatform() {
-  if (typeof navigator === 'undefined') {
-    return { isAndroid: false, isIos: false, isMobile: false };
-  }
-  const ua = navigator.userAgent || '';
-  const isAndroid = /Android/i.test(ua);
-  const isIos =
-    /iPad|iPhone|iPod/i.test(ua) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  return { isAndroid, isIos, isMobile: isAndroid || isIos };
 }
 
 export default function CheckoutModal({ open, onClose }) {
@@ -58,32 +44,14 @@ export default function CheckoutModal({ open, onClose }) {
   const [placedOrder, setPlacedOrder] = useState(null);
   const [upiPayment, setUpiPayment] = useState(null);
 
-  // Customer UTR submission state
-  const [utrInput, setUtrInput] = useState('');
-  const [utrSubmitting, setUtrSubmitting] = useState(false);
-  const [utrError, setUtrError] = useState('');
-  const [utrSuccess, setUtrSuccess] = useState('');
-
   // Unique idempotency key per checkout session to prevent accidental duplicate orders
   const idempotencyKey = useMemo(() => (open ? createIdempotencyKey() : ''), [open]);
-
-  // Platform detection for conditional UPI app buttons
-  const platform = useMemo(() => detectPlatform(), []);
-  const serverLinks = upiPayment?.appLinks || null;
-  const gpayHref = serverLinks
-    ? platform.isIos
-      ? serverLinks.gpayIos || serverLinks.gpay
-      : serverLinks.gpayAndroid || serverLinks.gpay
-    : '';
 
   function resetAndClose() {
     setPlacedOrder(null);
     setUpiPayment(null);
     setError('');
     setCopiedUpi(false);
-    setUtrInput('');
-    setUtrError('');
-    setUtrSuccess('');
     onClose();
   }
 
@@ -149,45 +117,6 @@ export default function CheckoutModal({ open, onClose }) {
       setError(err.message || 'Unable to place your order. Please try again.');
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleSubmitUtr(e) {
-    e.preventDefault();
-    if (!placedOrder) return;
-    setUtrError('');
-    setUtrSuccess('');
-
-    const normalizedUtr = utrInput.replace(/\s+/g, '').toUpperCase();
-    if (!UTR_REGEX.test(normalizedUtr)) {
-      setUtrError('Enter a valid 8–35 character alphanumeric UPI UTR / Ref ID (usually 12 digits).');
-      return;
-    }
-
-    setUtrSubmitting(true);
-    try {
-      const data = await apiRequest(
-        `/api/payments/${encodeURIComponent(placedOrder.order_id)}/submit-utr`,
-        {
-          method: 'POST',
-          body: {
-            customerMobile: placedOrder.customer_mobile,
-            transactionReference: normalizedUtr,
-          },
-        }
-      );
-      if (data.order) {
-        setPlacedOrder(data.order);
-      }
-      setUtrInput(normalizedUtr);
-      setUtrSuccess(
-        data.message ||
-          'UTR sent to the counter! Your order enters the kitchen once the receptionist confirms credit on the Paytm for Business app / Soundbox.'
-      );
-    } catch (err) {
-      setUtrError(err.message || 'Unable to submit UTR. Please double-check and try again.');
-    } finally {
-      setUtrSubmitting(false);
     }
   }
 
@@ -437,116 +366,9 @@ export default function CheckoutModal({ open, onClose }) {
                         </button>
                       </div>
 
-                      {/* Mobile Deep-Link Buttons (hidden on desktop) */}
-                      {platform.isMobile && serverLinks ? (
-                        <div className="pt-3 border-t border-vintage-border/80 space-y-2.5">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-coffee-primary">
-                            Pay ₹{Number(placedOrder.total_amount).toFixed(2)} via UPI App
-                          </p>
-                          <div className="grid grid-cols-3 gap-2">
-                            <a
-                              href={gpayHref}
-                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
-                            >
-                              <span className="text-xs font-extrabold text-[#1A73E8]">GPay</span>
-                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
-                                Open <ExternalLink className="w-2.5 h-2.5" />
-                              </span>
-                            </a>
-
-                            <a
-                              href={serverLinks.phonepe}
-                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
-                            >
-                              <span className="text-xs font-extrabold text-[#5F259F]">PhonePe</span>
-                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
-                                Open <ExternalLink className="w-2.5 h-2.5" />
-                              </span>
-                            </a>
-
-                            <a
-                              href={serverLinks.paytm}
-                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
-                            >
-                              <span className="text-xs font-extrabold text-[#00BAF2]">Paytm</span>
-                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
-                                Open <ExternalLink className="w-2.5 h-2.5" />
-                              </span>
-                            </a>
-                          </div>
-
-                          {platform.isAndroid && (
-                            <a
-                              href={serverLinks.upi}
-                              className="w-full py-2.5 px-4 rounded-xl bg-choco-dark text-cream-card text-xs font-semibold hover:bg-coffee-primary transition-all inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
-                            >
-                              <Smartphone className="w-3.5 h-3.5" />
-                              Pay via Any UPI App
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-
-                          <p className="text-[11px] text-choco-dark/70 leading-snug">
-                            If your bank blocks direct app launch, tap <strong>Save QR</strong>{' '}
-                            above and scan it from Gallery inside GPay / PhonePe / Paytm.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="pt-3 border-t border-vintage-border/80 text-xs text-choco-dark/80 leading-relaxed">
-                          Open <strong>Google Pay, PhonePe, Paytm, or BHIM</strong> on your phone
-                          and scan the QR code above to pay{' '}
-                          <strong>₹{Number(placedOrder.total_amount).toFixed(2)}</strong> to{' '}
-                          <strong>{upiPayment.merchantName}</strong>.
-                        </div>
-                      )}
-
-                      {/* Customer Post-Payment UTR Submission Form */}
-                      <form
-                        onSubmit={handleSubmitUtr}
-                        className="pt-3 border-t border-vintage-border/80 text-left space-y-2.5"
-                      >
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-coffee-primary">
-                          Paid? Enter 12-Digit UTR / UPI Ref ID
-                        </label>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          <input
-                            type="text"
-                            value={utrInput}
-                            onChange={(e) => setUtrInput(e.target.value.toUpperCase())}
-                            placeholder="e.g., 436212345678"
-                            maxLength={35}
-                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-vintage-border text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-caramel"
-                          />
-                          <button
-                            type="submit"
-                            disabled={utrSubmitting}
-                            className="btn-primary text-xs px-4 py-2.5 inline-flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-60"
-                          >
-                            {utrSubmitting ? (
-                              <>
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                Sending...
-                              </>
-                            ) : (
-                              'Submit UTR'
-                            )}
-                          </button>
-                        </div>
-
-                        {utrError && (
-                          <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-800 rounded-xl p-2.5 text-[11px]">
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                            <span>{utrError}</span>
-                          </div>
-                        )}
-
-                        {utrSuccess && (
-                          <div className="flex items-start gap-2 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl p-2.5 text-[11px]">
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-700" />
-                            <span>{utrSuccess}</span>
-                          </div>
-                        )}
-                      </form>
+                      <div className="pt-3 border-t border-vintage-border/80 text-xs text-choco-dark/80 leading-relaxed">
+                        Download this QR code or scan with another phone to make a payment.
+                      </div>
 
                       <div className="flex items-start gap-2 text-left bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900">
                         <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
