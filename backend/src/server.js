@@ -21,6 +21,7 @@ const notificationRoutes = require('./routes/notificationRoutes');
 validateRequiredEnv();
 
 const app = express();
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 
 // Real-time Socket.IO
