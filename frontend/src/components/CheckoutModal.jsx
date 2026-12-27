@@ -9,9 +9,7 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
-  ExternalLink,
-  Copy,
-  Check,
+  Download,
   Info,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -19,21 +17,6 @@ import { useCart } from '../context/CartContext';
 import { apiRequest } from '../services/api';
 
 const MOBILE_REGEX = /^[6-9]\d{9}$/;
-
-function buildFallbackUpiLinks(upiPayment) {
-  if (!upiPayment) return null;
-  if (upiPayment.appLinks) return upiPayment.appLinks;
-  const rawUri = upiPayment.upiUri || '';
-  const queryIndex = rawUri.indexOf('?');
-  const queryStr = queryIndex >= 0 ? rawUri.slice(queryIndex + 1) : '';
-  if (!queryStr) return null;
-  return {
-    gpay: `tez://upi/pay?${queryStr}`,
-    phonepe: `phonepe://pay?${queryStr}`,
-    paytm: `paytmmp://pay?${queryStr}`,
-    upi: rawUri,
-  };
-}
 
 export default function CheckoutModal({ open, onClose }) {
   const { items, totals, clearCart } = useCart();
@@ -45,11 +28,9 @@ export default function CheckoutModal({ open, onClose }) {
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [copiedUpi, setCopiedUpi] = useState(false);
 
   // Post-order state
   const [placedOrder, setPlacedOrder] = useState(null);
-  const [upiPayment, setUpiPayment] = useState(null);
 
   // Unique idempotency key per checkout session to prevent accidental duplicate orders
   const idempotencyKey = useMemo(
@@ -57,25 +38,10 @@ export default function CheckoutModal({ open, onClose }) {
     [open]
   );
 
-  const upiLinks = useMemo(() => buildFallbackUpiLinks(upiPayment), [upiPayment]);
-
   function resetAndClose() {
     setPlacedOrder(null);
-    setUpiPayment(null);
     setError('');
-    setCopiedUpi(false);
     onClose();
-  }
-
-  async function handleCopyUpiId() {
-    if (!upiPayment?.upiId) return;
-    try {
-      await navigator.clipboard.writeText(upiPayment.upiId);
-      setCopiedUpi(true);
-      setTimeout(() => setCopiedUpi(false), 2000);
-    } catch (_err) {
-      // Clipboard unsupported
-    }
   }
 
   async function handlePlaceOrder(e) {
@@ -113,7 +79,6 @@ export default function CheckoutModal({ open, onClose }) {
       });
 
       setPlacedOrder(data.order);
-      setUpiPayment(data.upiPayment || null);
       clearCart();
     } catch (err) {
       setError(err.message || 'Unable to place your order. Please try again.');
@@ -202,7 +167,7 @@ export default function CheckoutModal({ open, onClose }) {
 
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-coffee-primary mb-1.5">
-                      Mobile Number (WhatsApp Receipt &amp; Ready Alerts) *
+                      Mobile Number (WhatsApp Receipt & Ready Alerts) *
                     </label>
                     <input
                       type="tel"
@@ -215,7 +180,7 @@ export default function CheckoutModal({ open, onClose }) {
                       className="w-full px-4 py-3 rounded-xl bg-white border border-vintage-border text-sm text-choco-dark focus:outline-none focus:ring-2 focus:ring-caramel"
                     />
                     <p className="text-[11px] text-choco-dark/65 mt-1">
-                      You will receive order confirmation &amp; pickup alerts on WhatsApp.
+                      You will receive order confirmation & pickup alerts on WhatsApp.
                     </p>
                   </div>
 
@@ -252,7 +217,7 @@ export default function CheckoutModal({ open, onClose }) {
                             Online Payment (UPI)
                           </p>
                           <p className="text-[11px] text-choco-dark/70 mt-0.5">
-                            QR Code + Direct GPay, PhonePe &amp; Paytm pay
+                            Scan QR Code via GPay, PhonePe & Paytm
                           </p>
                         </div>
                       </button>
@@ -315,97 +280,42 @@ export default function CheckoutModal({ open, onClose }) {
                     </p>
                   </div>
 
-                  {/* UPI QR + Direct UPI App Redirection Block */}
-                  {placedOrder.payment_method === 'UPI' && upiPayment && (
+                  {/* Direct Static UPI QR Block */}
+                  {placedOrder.payment_method === 'UPI' && (
                     <div className="bg-cream-primary border-2 border-caramel/60 rounded-2xl p-4 space-y-3.5">
                       <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-coffee-primary">
                         <QrCode className="w-4 h-4 text-caramel" />
-                        Scan QR or Pay Directly • ₹{Number(placedOrder.total_amount).toFixed(2)}
+                        Scan QR & Pay • ₹{Number(placedOrder.total_amount).toFixed(2)}
                       </div>
 
                       <img
-                        src={upiPayment.qrDataUrl}
+                        src="/upi.png"
                         alt={`UPI QR Code for Order ${placedOrder.order_id}`}
-                        className="w-44 h-44 sm:w-52 sm:h-52 mx-auto rounded-2xl border border-vintage-border bg-white p-2 shadow-sm"
+                        className="w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-2xl border border-vintage-border bg-white p-3 shadow-sm object-contain"
                       />
 
-                      <div className="flex items-center justify-center gap-2">
-                        <span className="text-[11px] text-coffee-primary font-mono bg-cream-card py-1 px-3 rounded-full border border-vintage-border">
-                          UPI ID: {upiPayment.upiId}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleCopyUpiId}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-cream-secondary border border-vintage-border text-coffee-primary hover:bg-vintage-border/40"
-                        >
-                          {copiedUpi ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-700" />
-                              Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              Copy
-                            </>
-                          )}
-                        </button>
-                      </div>
+                      <p className="text-xs text-choco-dark/80">
+                        Open GPay, PhonePe, Paytm or any UPI app, scan this QR and pay{' '}
+                        <strong className="text-coffee-primary">
+                          ₹{Number(placedOrder.total_amount).toFixed(2)}
+                        </strong>
+                        .
+                      </p>
 
-                      {/* Direct UPI App Redirection Buttons */}
-                      {upiLinks && (
-                        <div className="pt-2 border-t border-vintage-border/80 space-y-2.5">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-coffee-primary">
-                            Pay ₹{Number(placedOrder.total_amount).toFixed(2)} Directly via UPI App
-                          </p>
-                          <div className="grid grid-cols-3 gap-2">
-                            <a
-                              href={upiLinks.gpay}
-                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
-                            >
-                              <span className="text-xs font-extrabold text-[#1A73E8]">GPay</span>
-                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
-                                Google Pay <ExternalLink className="w-2.5 h-2.5" />
-                              </span>
-                            </a>
-
-                            <a
-                              href={upiLinks.phonepe}
-                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
-                            >
-                              <span className="text-xs font-extrabold text-[#5F259F]">PhonePe</span>
-                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
-                                Open App <ExternalLink className="w-2.5 h-2.5" />
-                              </span>
-                            </a>
-
-                            <a
-                              href={upiLinks.paytm}
-                              className="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-white border border-vintage-border hover:border-coffee-primary hover:bg-cream-secondary transition-all shadow-sm active:scale-95"
-                            >
-                              <span className="text-xs font-extrabold text-[#00BAF2]">Paytm</span>
-                              <span className="text-[10px] text-choco-dark/70 inline-flex items-center gap-0.5">
-                                Open App <ExternalLink className="w-2.5 h-2.5" />
-                              </span>
-                            </a>
-                          </div>
-
-                          <a
-                            href={upiLinks.upi}
-                            className="w-full py-2.5 px-4 rounded-xl bg-choco-dark text-cream-card text-xs font-semibold hover:bg-coffee-primary transition-all inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
-                          >
-                            <Smartphone className="w-3.5 h-3.5" />
-                            Pay ₹{Number(placedOrder.total_amount).toFixed(2)} via Any UPI App
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        </div>
-                      )}
+                      <a
+                        href="/upi.png"
+                        download="BrewBreak-UPI-QR.png"
+                        className="w-full py-2.5 px-4 rounded-xl bg-choco-dark text-cream-card text-xs font-semibold hover:bg-coffee-primary transition-all inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Download QR Code (Scan from Gallery)
+                      </a>
 
                       <div className="flex items-start gap-2 text-left bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900">
                         <Info className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
                         <span>
                           After completing payment, confirm with our receptionist at the counter.
-                          Once accepted, you&apos;ll get your <strong>Receipt</strong> to show at
+                          Once accepted, you'll get your <strong>Receipt</strong> to show at
                           the pickup counter.
                         </span>
                       </div>
